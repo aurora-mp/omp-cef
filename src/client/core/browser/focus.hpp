@@ -28,6 +28,7 @@ public:
     bool IsTextInputFocused(int browserId) const { return input_focused_browser_id_.load() == browserId; }
 
     void RequestResync() { force_resync_.store(true); }
+    void SetGameReady(bool ready) { game_ready_.store(ready, std::memory_order_release); }
 private:
     BrowserManager& manager_;
 
@@ -41,4 +42,5 @@ private:
     std::atomic<bool> chat_input_open_{ false };
 
     std::atomic<bool> force_resync_{ false };
+    std::atomic<bool> game_ready_{ false };
 };

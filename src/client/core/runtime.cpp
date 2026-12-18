@@ -176,10 +176,19 @@ bool Runtime::Start()
 		{
 			LOG_FATAL("Failed to install RenderHook after SA-MP loaded.");
 		}
+
+		if (focus_)
+		{
+			focus_->SetGameReady(true);
+			focus_->RequestResync();
+		}
 	};
 
 	samp_->OnExit = [this]()
 	{
+		if (focus_)
+			focus_->SetGameReady(false);
+
 		if (renderhook_)
 		{
 			renderhook_->Shutdown();

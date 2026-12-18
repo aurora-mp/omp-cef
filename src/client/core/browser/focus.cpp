@@ -6,6 +6,9 @@
 
 void FocusManager::Update()
 {
+    if (!game_ready_.load(std::memory_order_acquire))
+        return;
+
     auto* game = GetComponent<GameComponent>();
     if (!game)
         return;
