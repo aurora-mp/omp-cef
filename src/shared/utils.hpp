@@ -2,6 +2,7 @@
 
 #include <chrono>
 #include <cstdint>
+#include <filesystem>
 #include <fstream>
 #include <iomanip>
 #include <sstream>
@@ -45,7 +46,7 @@ inline std::string CalculateSHA256FromData(const std::vector<uint8_t>& data)
     return BytesToHex(hash.data(), hash.size());
 }
 
-inline std::string CalculateSHA256(const std::string& filePath)
+inline std::string CalculateSHA256(const std::filesystem::path& filePath)
 {
     if (!EnsureSodiumInitialized())
     {

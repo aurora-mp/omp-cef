@@ -7,6 +7,9 @@
 #include <mutex>
 #include <iostream>
 #include <chrono>
+#include <filesystem>
+
+#include "path_utils.hpp"
 
 class Logger
 {
@@ -20,14 +23,14 @@ public:
     void SetDebugMode(bool enabled) { debug_enabled_ = enabled; }
     bool IsDebugMode() const { return debug_enabled_; }
 
-    void SetLogFile(const std::string& path)
+    void SetLogFile(const std::filesystem::path& path)
     {
         std::scoped_lock lock(log_mutex_);
         if (log_stream_.is_open()) log_stream_.close();
         log_stream_.open(path, std::ios::app);
         log_stream_ << std::unitbuf;
         if (!log_stream_.is_open()) {
-            std::cerr << "[Logger] Failed to open log file: " << path << std::endl;
+            std::cerr << "[Logger] Failed to open log file: " << PathToUtf8(path) << std::endl;
         }
     }
 

@@ -103,8 +103,8 @@ private:
 	DownloadDialog* download_dialog_ = nullptr;
 	bool resources_loader_ui_enabled_ = true;
 
-	std::string base_cache_path_;
-	std::string server_cache_path_;
+	std::filesystem::path base_cache_path_;
+	std::filesystem::path server_cache_path_;
 
 	std::string server_ip_;
 	std::vector<uint8_t> master_key_;

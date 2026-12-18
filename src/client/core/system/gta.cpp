@@ -266,30 +266,18 @@ HWND Gta::FindHwndByProcess()
     return data.result;
 }
 
-std::string Gta::GetUserFilesPath()
+std::filesystem::path Gta::GetUserFilesPath()
 {
     PWSTR pwszPath = nullptr;
     if (FAILED(SHGetKnownFolderPath(FOLDERID_Documents, 0, NULL, &pwszPath)))
     {
+        CoTaskMemFree(pwszPath);
         LOG_ERROR("[GTA] Failed to get Documents folder path.");
-        return "";
+        return {};
     }
 
-    int len = WideCharToMultiByte(CP_UTF8, 0, pwszPath, -1, nullptr, 0, nullptr, nullptr);
-    std::string path(len, '\0');
-    WideCharToMultiByte(CP_UTF8, 0, pwszPath, -1, &path[0], len, nullptr, nullptr);
+    std::filesystem::path result(pwszPath);
     CoTaskMemFree(pwszPath);
 
-    if (!path.empty() && path.back() == '\0')
-        path.pop_back();
-
-    try {
-        std::filesystem::path result = path;
-        result /= "GTA San Andreas User Files";
-        return result.string();
-    }
-    catch (const std::exception& e) {
-        LOG_ERROR("[GTA] Path error: {}", e.what());
-        return "";
-    }
+    return result / L"GTA San Andreas User Files";
 }

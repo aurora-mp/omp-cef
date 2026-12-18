@@ -1,30 +1,31 @@
 #include "config_manager.hpp"
 #include "system/logger.hpp"
+#include "system/path_utils.hpp"
 #include <filesystem>
 #include <fstream>
 #include <type_traits>
 
-bool ConfigManager::Load(const std::string& path)
+bool ConfigManager::Load(const std::filesystem::path& path)
 {
     namespace fs = std::filesystem;
 
     if (!fs::exists(path)) {
         std::ofstream out(path);
         if (!out.is_open()) {
-            LOG_ERROR("[ConfigManager] Could not create default config file at: {}", path);
+            LOG_ERROR("[ConfigManager] Could not create default config file at: {}", PathToUtf8(path));
             return false;
         }
         nlohmann::json def = { {"debug", false} };
         out << def.dump(4);
         out.close();
-        LOG_INFO("[ConfigManager] Created default config file at: {}", path);
+        LOG_INFO("[ConfigManager] Created default config file at: {}", PathToUtf8(path));
         data_ = std::move(def);
         return true;
     }
 
     std::ifstream file(path);
     if (!file.is_open()) {
-        LOG_ERROR("[ConfigManager] Could not open config file at: {}", path);
+        LOG_ERROR("[ConfigManager] Could not open config file at: {}", PathToUtf8(path));
         return false;
     }
 

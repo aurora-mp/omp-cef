@@ -19,6 +19,7 @@
 #include "network/network_manager.hpp"
 #include "scheme_handler.hpp"
 #include "system/gta.hpp"
+#include "system/path_utils.hpp"
 #include "samp/components/netgame.hpp"
 #include "game_sa/CSprite.h"
 #include "game_sa/CCamera.h"
@@ -81,13 +82,13 @@ namespace
 
         if (error_code)
         {
-            LOG_FATAL("[CEF] Cannot create {} directory '{}': {}", label, path.string().c_str(), error_code.message().c_str());
+            LOG_FATAL("[CEF] Cannot create {} directory '{}': {}", label, PathToUtf8(path), error_code.message().c_str());
             return false;
         }
 
         if (!std::filesystem::is_directory(path))
         {
-            LOG_FATAL("[CEF] {} directory does not exist: {}", label, path.string().c_str());
+            LOG_FATAL("[CEF] {} directory does not exist: {}", label, PathToUtf8(path));
             return false;
         }
 
@@ -102,14 +103,14 @@ namespace
         if (error_code || !exists)
         {
             if (error_code)
-                LOG_FATAL("[CEF] Cannot access required {} '{}': {}", label, path.string().c_str(), error_code.message().c_str());
+                LOG_FATAL("[CEF] Cannot access required {} '{}': {}", label, PathToUtf8(path), error_code.message().c_str());
             else
-                LOG_FATAL("[CEF] Missing required {}: {}", label, path.string().c_str());
+                LOG_FATAL("[CEF] Missing required {}: {}", label, PathToUtf8(path));
 
             return false;
         }
 
-        LOG_DEBUG("[CEF] {}: {}", label, path.string().c_str());
+        LOG_DEBUG("[CEF] {}: {}", label, PathToUtf8(path));
         return true;
     }
 
@@ -121,14 +122,14 @@ namespace
         if (error_code || !exists)
         {
             if (error_code)
-                LOG_FATAL("[CEF] Cannot access required {} directory '{}': {}", label, path.string().c_str(), error_code.message().c_str());
+                LOG_FATAL("[CEF] Cannot access required {} directory '{}': {}", label, PathToUtf8(path), error_code.message().c_str());
             else
-                LOG_FATAL("[CEF] Missing required {} directory: {}", label, path.string().c_str());
+                LOG_FATAL("[CEF] Missing required {} directory: {}", label, PathToUtf8(path));
 
             return false;
         }
 
-        LOG_DEBUG("[CEF] {} directory: {}", label, path.string().c_str());
+        LOG_DEBUG("[CEF] {} directory: {}", label, PathToUtf8(path));
         return true;
     }
 
@@ -138,11 +139,11 @@ namespace
         const bool exists = std::filesystem::is_regular_file(path, error_code);
 
         if (exists)
-            LOG_DEBUG("[CEF] {}: {}", label, path.string().c_str());
+            LOG_DEBUG("[CEF] {}: {}", label, PathToUtf8(path));
         else if (error_code)
-            LOG_WARN("[CEF] Cannot access optional {} '{}': {}", label, path.string().c_str(), error_code.message().c_str());
+            LOG_WARN("[CEF] Cannot access optional {} '{}': {}", label, PathToUtf8(path), error_code.message().c_str());
         else
-            LOG_WARN("[CEF] Optional {} not found: {}", label, path.string().c_str());
+            LOG_WARN("[CEF] Optional {} not found: {}", label, PathToUtf8(path));
     }
 
     static bool ValidateCefRuntime(const std::filesystem::path& cef_dir)
@@ -245,7 +246,7 @@ bool BrowserManager::Initialize()
 
     // Use GTA user files (writable) for ALL CEF internal data.
     // Keep game folder 'cef/' for binaries/resources, not for cache/profile.
-    const auto user_files = std::filesystem::path(gta_.GetUserFilesPath());
+    const auto user_files = gta_.GetUserFilesPath();
     const auto user_cef_root = user_files / "cef";
     const auto user_cef_ui_cache = user_cef_root / "cache";
 
@@ -255,16 +256,16 @@ bool BrowserManager::Initialize()
     // CEF debug log
     const auto cef_log_file = user_cef_root / "debug.log";
 
-    LOG_DEBUG("[CEF] Game executable: {}", std::filesystem::path(exe_path).string().c_str());
-    LOG_DEBUG("[CEF] Game directory: {}", base.string().c_str());
-    LOG_DEBUG("[CEF] Runtime directory: {}", cef_dir.string().c_str());
-    LOG_DEBUG("[CEF] Resources directory: {}", cef_resources_dir.string().c_str());
-    LOG_DEBUG("[CEF] Locales directory: {}", cef_locales_dir.string().c_str());
-    LOG_DEBUG("[CEF] Renderer subprocess: {}", cef_subprocess.string().c_str());
-    LOG_DEBUG("[CEF] UserFiles: {}", user_files.string().c_str());
-    LOG_DEBUG("[CEF] UI cache: {}", user_cef_ui_cache.string().c_str());
-    LOG_DEBUG("[CEF] CEF cache: {}", user_cache_dir.string().c_str());
-    LOG_DEBUG("[CEF] CEF log: {}", cef_log_file.string().c_str());
+    LOG_DEBUG("[CEF] Game executable: {}", PathToUtf8(std::filesystem::path(exe_path)));
+    LOG_DEBUG("[CEF] Game directory: {}", PathToUtf8(base));
+    LOG_DEBUG("[CEF] Runtime directory: {}", PathToUtf8(cef_dir));
+    LOG_DEBUG("[CEF] Resources directory: {}", PathToUtf8(cef_resources_dir));
+    LOG_DEBUG("[CEF] Locales directory: {}", PathToUtf8(cef_locales_dir));
+    LOG_DEBUG("[CEF] Renderer subprocess: {}", PathToUtf8(cef_subprocess));
+    LOG_DEBUG("[CEF] UserFiles: {}", PathToUtf8(user_files));
+    LOG_DEBUG("[CEF] UI cache: {}", PathToUtf8(user_cef_ui_cache));
+    LOG_DEBUG("[CEF] CEF cache: {}", PathToUtf8(user_cache_dir));
+    LOG_DEBUG("[CEF] CEF log: {}", PathToUtf8(cef_log_file));
 
     if (!ValidateCefRuntime(cef_dir))
     {
@@ -301,11 +302,11 @@ bool BrowserManager::Initialize()
     if (!CefInitialize(main_args, settings, app.get(), nullptr))
     {
         LOG_FATAL("[CEF] CefInitialize returned false.");
-        LOG_FATAL("[CEF] Runtime directory: {}", cef_dir.string().c_str());
-        LOG_FATAL("[CEF] Resources directory: {}", cef_resources_dir.string().c_str());
-        LOG_FATAL("[CEF] Locales directory: {}", cef_locales_dir.string().c_str());
-        LOG_FATAL("[CEF] Renderer subprocess: {}", cef_subprocess.string().c_str());
-        LOG_FATAL("[CEF] Cache directory: {}", user_cache_dir.string().c_str());
+        LOG_FATAL("[CEF] Runtime directory: {}", PathToUtf8(cef_dir));
+        LOG_FATAL("[CEF] Resources directory: {}", PathToUtf8(cef_resources_dir));
+        LOG_FATAL("[CEF] Locales directory: {}", PathToUtf8(cef_locales_dir));
+        LOG_FATAL("[CEF] Renderer subprocess: {}", PathToUtf8(cef_subprocess));
+        LOG_FATAL("[CEF] Cache directory: {}", PathToUtf8(user_cache_dir));
         LOG_FATAL("[CEF] Delete the CEF cache and reinstall the full matching client package if this persists.");
         return false;
     }

@@ -54,16 +54,16 @@ void Runtime::UpdateBrowserDrawState()
 
 bool Runtime::Start()
 {
-	const auto user_files = std::filesystem::path(gta_->GetUserFilesPath());
+	const auto user_files = gta_->GetUserFilesPath();
 	const auto user_cef_dir = user_files / "cef";
 
 	std::error_code error_code;
 	std::filesystem::create_directories(user_cef_dir, error_code);
 
-	const auto config_path = (user_cef_dir / "config.json").string();
+	const auto config_path = user_cef_dir / "config.json";
 	(void)config_->Load(config_path);
 
-	const auto client_log = (user_cef_dir / "client.log").string();
+	const auto client_log = user_cef_dir / "client.log";
 
 	logger_->SetLogFile(client_log);
 	logger_->SetDebugMode(config_->Get<bool>("debug", false));

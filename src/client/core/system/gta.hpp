@@ -1,6 +1,7 @@
 #pragma once
 
 #include <windows.h>
+#include <filesystem>
 #include <string>
 #include <atomic>
 #include <functional>
@@ -21,7 +22,7 @@ public:
     void Shutdown();
     void PumpMainThreadCallbacks();
 
-    std::string GetUserFilesPath();
+    std::filesystem::path GetUserFilesPath();
 
     HWND GetHwnd() const { return hwnd_.load(std::memory_order_acquire); }
     bool IsReady() const { return hwnd_.load(std::memory_order_acquire) != nullptr; }

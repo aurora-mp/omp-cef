@@ -10,6 +10,7 @@
 #include "gta.hpp"
 #include "network/network_manager.hpp"
 #include "system/logger.hpp"
+#include "system/path_utils.hpp"
 #include "shared/crypto.hpp"
 #include "shared/utils.hpp"
 #include "ui/download_dialog.hpp"
@@ -106,16 +107,16 @@ namespace
 	}
 
 	// Resolves relativePath under baseDir and checks that the result stays inside it.
-	bool ResolveCachePath(const std::string& baseDir, const std::string& relativePath, std::filesystem::path& out)
+	bool ResolveCachePath(const std::filesystem::path& baseDir, const std::string& relativePath, std::filesystem::path& out)
 	{
 		if (baseDir.empty() || !IsSafeResourcePath(relativePath))
 			return false;
 
-		std::filesystem::path base = std::filesystem::path(baseDir).lexically_normal();
+		std::filesystem::path base = baseDir.lexically_normal();
 		if (!base.has_filename())
 			base = base.parent_path();
 
-		const std::filesystem::path candidate = (base / std::filesystem::path(relativePath)).lexically_normal();
+		const std::filesystem::path candidate = (base / PathFromUtf8(relativePath)).lexically_normal();
 		const std::filesystem::path relative = candidate.lexically_relative(base);
 
 		if (relative.empty() || relative.is_absolute() || *relative.begin() == "..")
@@ -146,7 +147,7 @@ void ResourceManager::SetDownloadDialog(DownloadDialog& dialog)
 
 void ResourceManager::Initialize()
 {
-	base_cache_path_ = gta_.GetUserFilesPath() + "/cef/cache/";
+	base_cache_path_ = gta_.GetUserFilesPath() / "cef" / "cache";
 	std::filesystem::create_directories(base_cache_path_);
 }
 
@@ -161,11 +162,11 @@ void ResourceManager::SetResourcesLoaderUiEnabled(bool enabled)
 void ResourceManager::OnConnect(const std::string& ip, uint16_t port)
 {
 	server_ip_ = ip + "_" + std::to_string(port);
-	server_cache_path_ = base_cache_path_ + "/" + server_ip_ + "/";
+	server_cache_path_ = base_cache_path_ / PathFromUtf8(server_ip_);
 
 	std::filesystem::create_directories(server_cache_path_);
 
-	LOG_INFO("[ResourceManager] Connected to server, cache path: {}", server_cache_path_);
+	LOG_INFO("[ResourceManager] Connected to server, cache path: {}", PathToUtf8(server_cache_path_));
 }
 
 void ResourceManager::OnDisconnect()
@@ -268,9 +269,9 @@ void ResourceManager::TriggerDownload()
 
 			std::error_code ec;
 			if (std::filesystem::is_regular_file(local_path, ec)) {
-				const std::string local_hash = CalculateSHA256(local_path.string());
+				const std::string local_hash = CalculateSHA256(local_path);
 
-				if (local_hash == server_hash && LoadPakIntoVFS(resourceName, local_path.string())) {
+				if (local_hash == server_hash && LoadPakIntoVFS(resourceName, PathToUtf8(local_path))) {
 					continue;
 				}
 			}
@@ -436,7 +437,7 @@ void ResourceManager::OnFileData(const FileDataPacket& packet)
 		}
 
 		// savePath was resolved and checked to stay inside the server cache when the file was requested.
-		const std::string savePath = expected.savePath.string();
+		const std::string savePath = PathToUtf8(expected.savePath);
 
 		try {
 			std::filesystem::create_directories(expected.savePath.parent_path());
