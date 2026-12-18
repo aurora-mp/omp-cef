@@ -4,7 +4,9 @@
 #include "include/cef_parser.h"
 #include <algorithm>
 #include <cctype>
+#include <mutex>
 #include <unordered_map>
+#include <unordered_set>
 #include <cstring>
 
 static std::string GetInternalLoadingHtml()
@@ -388,8 +390,14 @@ bool LocalResourceHandler::ProcessRequest(
     }
 
     size_t first_slash_pos = path_part.find('/');
-    if (first_slash_pos == std::string::npos) {
-        LOG_DEBUG("[CEF] Invalid URL format: {}", url);
+    if (first_slash_pos == std::string::npos || first_slash_pos + 1 == path_part.size()) {
+        static std::mutex warned_mutex;
+        static std::unordered_set<std::string> warned_urls;
+
+        std::lock_guard<std::mutex> lock(warned_mutex);
+        if (warned_urls.insert(url).second)
+            LOG_WARN("[CEF] Invalid URL '{}': it must point to a file inside a resource, e.g. http://cef/<resource>/index.html", url);
+
         return false;
     }
 
